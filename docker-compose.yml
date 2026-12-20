@@ -1,0 +1,30 @@
+services:
+  energy-api:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: energy-api
+    environment:
+      SERVICE_NAME: ${SERVICE_NAME}
+      APP_PORT: ${APP_PORT}
+      POWER_LIMIT_KWH: ${POWER_LIMIT_KWH}
+      API_SECRET: ${API_SECRET}
+    ports:
+      - "${HOST_PORT}:${APP_PORT}"
+    networks:
+      - energy-net
+    restart: unless-stopped
+
+  energy-checker:
+    image: curlimages/curl:8.11.1
+    container_name: energy-checker
+    depends_on:
+      - energy-api
+    networks:
+      - energy-net
+    command: >
+      sh -c "sleep 2 && curl -s http://energy-api:${APP_PORT}/consumption && echo ''"
+
+networks:
+  energy-net:
+    driver: bridge
